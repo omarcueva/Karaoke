@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">SplitStage</string>
+    <string name="tagline">Dual-Output Karaoke Studio</string>
+    <string name="import_mp3">Import MP3</string>
+    <string name="export_karaoke">Export Karaoke WAV</string>
+    <string name="original_deck_title">Original Mix</string>
+    <string name="karaoke_deck_title">Karaoke (No Vocals)</string>
+    <string name="output_device_label">Output Device</string>
+    <string name="actual_route_label">Active Route</string>
+    <string name="sync_offset_label">Output Delay Offset</string>
+    <string name="song_language_label">Song Language</string>
+    <string name="generate_lyrics_cta">Find &amp; Sync Lyrics</string>
+    <string name="resync_lyrics_cta">Re-Sync Lyrics</string>
+    <string name="empty_library_title">No Tracks in Your Studio</string>
+    <string name="empty_library_subtitle">Pick any MP3 file to strip lead vocals, route Original and Karaoke tracks to separate speakers or headphones, and sync word-by-word lyrics.</string>
+    <string name="no_lyrics_title">Ready for Synced Lyrics</string>
+    <string name="no_lyrics_subtitle">Choose the song language below so Gemini can transcribe or align every word accurately to your track.</string>
+    <string name="vocal_suppression_label">Vocal Suppression</string>
+    <string name="back_content_desc">Back to library</string>
+    <string name="play_content_desc">Play both tracks</string>
+    <string name="pause_content_desc">Pause playback</string>
+    <string name="mute_content_desc">Toggle mute</string>
+    <string name="delete_track_desc">Delete track</string>
+</resources>
