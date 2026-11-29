@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ai.LyricSyncRepository
 import com.example.audio.AudioKaraokeProcessor
+import com.example.audio.AudioValidationResult
 import com.example.audio.DualAudioEngine
 import com.example.audio.DualPlaybackState
 import com.example.data.local.SongRepository
@@ -69,6 +70,20 @@ class SplitStageViewModel(application: Application) : AndroidViewModel(applicati
 
     private val _statusMessage = MutableStateFlow<String?>(null)
     val statusMessage: StateFlow<String?> = _statusMessage.asStateFlow()
+
+    private val _fileValidationState = MutableStateFlow<AudioValidationResult>(AudioValidationResult.Idle)
+    val fileValidationState: StateFlow<AudioValidationResult> = _fileValidationState.asStateFlow()
+
+    fun validateSelectedMp3(uri: Uri) {
+        viewModelScope.launch {
+            _fileValidationState.value = AudioValidationResult.Validating
+            _fileValidationState.value = processor.validateAudioFile(uri)
+        }
+    }
+
+    fun clearFileValidation() {
+        _fileValidationState.value = AudioValidationResult.Idle
+    }
 
     fun clearStatusMessage() {
         _statusMessage.value = null
@@ -284,7 +299,9 @@ class SplitStageViewModel(application: Application) : AndroidViewModel(applicati
 
     fun refreshAudioDevices() = audioEngine.refreshDevices()
     fun togglePlayPause() = audioEngine.togglePlayPause()
+    fun playPlayback() = audioEngine.play()
     fun pausePlayback() = audioEngine.pause()
+    fun stopPlayback() = audioEngine.stop()
     fun seekTo(ms: Long) = audioEngine.seekTo(ms)
     fun setOriginalDevice(id: Int) = audioEngine.setOriginalDevice(id)
     fun setKaraokeDevice(id: Int) = audioEngine.setKaraokeDevice(id)

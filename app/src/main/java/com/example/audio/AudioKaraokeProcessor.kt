@@ -45,10 +45,89 @@ data class AiAudioPayload(
     val mimeType: String
 )
 
+sealed interface AudioValidationResult {
+    data object Idle : AudioValidationResult
+    data object Validating : AudioValidationResult
+    data class Valid(
+        val uri: Uri,
+        val fileName: String,
+        val durationMs: Long,
+        val sampleRate: Int,
+        val mimeType: String
+    ) : AudioValidationResult
+    data class Invalid(val fileName: String, val reason: String) : AudioValidationResult
+}
+
 class AudioKaraokeProcessor(private val context: Context) {
 
     private val audioDir: File
         get() = File(context.filesDir, "karaoke_tracks").apply { mkdirs() }
+
+    suspend fun validateAudioFile(sourceUri: Uri): AudioValidationResult = withContext(Dispatchers.IO) {
+        val fileName = queryDisplayName(sourceUri).ifBlank { "Selected file" }
+        val mime = context.contentResolver.getType(sourceUri)?.lowercase().orEmpty()
+        val hasMp3Extension = fileName.lowercase().endsWith(".mp3")
+        val hasAudioMime = mime.startsWith("audio/")
+
+        if (!hasAudioMime && !hasMp3Extension) {
+            return@withContext AudioValidationResult.Invalid(
+                fileName = fileName,
+                reason = "Selected file is not a valid MP3 or audio file (detected: ${mime.ifBlank { "unknown type" }})."
+            )
+        }
+
+        val extractor = MediaExtractor()
+        val afd = runCatching { context.contentResolver.openAssetFileDescriptor(sourceUri, "r") }.getOrNull()
+            ?: return@withContext AudioValidationResult.Invalid(
+                fileName = fileName,
+                reason = "Unable to open the selected file for reading."
+            )
+
+        try {
+            extractor.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+            for (i in 0 until extractor.trackCount) {
+                val fmt = extractor.getTrackFormat(i)
+                val trackMime = fmt.getString(MediaFormat.KEY_MIME).orEmpty()
+                if (trackMime.startsWith("audio/")) {
+                    val sampleRate = if (fmt.containsKey(MediaFormat.KEY_SAMPLE_RATE)) {
+                        fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+                    } else {
+                        0
+                    }
+                    val durationUs = if (fmt.containsKey(MediaFormat.KEY_DURATION)) {
+                        fmt.getLong(MediaFormat.KEY_DURATION)
+                    } else {
+                        extractMetadata(sourceUri).durationMs * 1000L
+                    }
+                    if (sampleRate <= 0) {
+                        return@withContext AudioValidationResult.Invalid(
+                            fileName = fileName,
+                            reason = "Audio stream has an invalid sample rate."
+                        )
+                    }
+                    return@withContext AudioValidationResult.Valid(
+                        uri = sourceUri,
+                        fileName = fileName,
+                        durationMs = (durationUs / 1000L).coerceAtLeast(0L),
+                        sampleRate = sampleRate,
+                        mimeType = trackMime
+                    )
+                }
+            }
+            AudioValidationResult.Invalid(
+                fileName = fileName,
+                reason = "No playable audio track was found inside this file."
+            )
+        } catch (e: Exception) {
+            AudioValidationResult.Invalid(
+                fileName = fileName,
+                reason = e.localizedMessage ?: "File header could not be decoded as valid audio."
+            )
+        } finally {
+            runCatching { extractor.release() }
+            runCatching { afd.close() }
+        }
+    }
 
     suspend fun processMp3ToKaraoke(
         sourceUri: Uri,

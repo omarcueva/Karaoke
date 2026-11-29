@@ -77,7 +77,7 @@ import com.example.model.SongProject
 import com.example.ui.components.AudioMixerDeckCard
 import com.example.ui.components.KaraokeStageLyrics
 import com.example.ui.components.LyricSyncConfigDialog
-import com.example.ui.components.WaveformScrubber
+import com.example.ui.components.PlaybackControlBar
 import com.example.ui.theme.KaraokeCyan
 import com.example.ui.theme.KaraokeCyanDim
 import com.example.ui.theme.OriginalCoral
@@ -103,7 +103,9 @@ fun StudioPlayerScreen(
     statusMessage: String?,
     onClearStatusMessage: () -> Unit,
     onBack: () -> Unit,
-    onTogglePlayPause: () -> Unit,
+    onPlay: () -> Unit,
+    onPause: () -> Unit,
+    onStop: () -> Unit,
     onSeekToMs: (Long) -> Unit,
     onSelectOriginalDevice: (Int) -> Unit,
     onSelectKaraokeDevice: (Int) -> Unit,
@@ -147,10 +149,12 @@ fun StudioPlayerScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (song != null) {
-                StudioTransportBar(
+                PlaybackControlBar(
                     song = song,
                     playbackState = playbackState,
-                    onTogglePlayPause = onTogglePlayPause,
+                    onPlay = onPlay,
+                    onPause = onPause,
+                    onStop = onStop,
                     onSeekToMs = onSeekToMs
                 )
             }
@@ -640,62 +644,6 @@ private fun DualMixerConsoleColumn(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun StudioTransportBar(
-    song: SongProject,
-    playbackState: DualPlaybackState,
-    onTogglePlayPause: () -> Unit,
-    onSeekToMs: (Long) -> Unit
-) {
-    Surface(
-        color = StudioSurface,
-        border = BorderStroke(1.dp, StudioOutline),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            FilledIconButton(
-                onClick = onTogglePlayPause,
-                modifier = Modifier
-                    .size(54.dp)
-                    .testTag("play_pause_button"),
-                shape = CircleShape,
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = KaraokeCyan,
-                    contentColor = StudioObsidian
-                )
-            ) {
-                Icon(
-                    imageVector = if (playbackState.isPlaying) {
-                        Icons.Filled.Pause
-                    } else {
-                        Icons.Filled.PlayArrow
-                    },
-                    contentDescription = if (playbackState.isPlaying) {
-                        stringResource(R.string.pause_content_desc)
-                    } else {
-                        stringResource(R.string.play_content_desc)
-                    },
-                    modifier = Modifier.size(30.dp)
-                )
-            }
-
-            WaveformScrubber(
-                waveformBars = song.waveformBars,
-                positionMs = playbackState.positionMs,
-                durationMs = playbackState.durationMs.coerceAtLeast(song.durationMs),
-                onSeekMs = onSeekToMs,
-                modifier = Modifier.weight(1f)
-            )
         }
     }
 }

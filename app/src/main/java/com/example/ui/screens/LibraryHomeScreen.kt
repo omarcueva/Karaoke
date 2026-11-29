@@ -71,10 +71,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.audio.AudioValidationResult
 import com.example.model.AudioOutputDevice
 import com.example.model.ImportProgress
 import com.example.model.SongProject
 import com.example.ui.components.ImportConfigurationDialog
+import com.example.ui.components.Mp3FilePickerCard
 import com.example.ui.components.deviceIconFor
 import com.example.ui.components.formatTimestamp
 import com.example.ui.theme.KaraokeCyan
@@ -96,15 +98,17 @@ fun LibraryHomeScreen(
     songs: List<SongProject>,
     outputDevices: List<AudioOutputDevice>,
     importProgress: ImportProgress,
+    fileValidationState: AudioValidationResult,
     statusMessage: String?,
     onClearStatusMessage: () -> Unit,
     onClearImportError: () -> Unit,
     onRefreshDevices: () -> Unit,
+    onValidateMp3: (Uri) -> Unit,
+    onClearValidation: () -> Unit,
     onImportMp3: (uri: Uri, language: String, vocalSuppression: Float, autoSyncLyrics: Boolean) -> Unit,
     onOpenSong: (Long) -> Unit,
     onDeleteSong: (SongProject) -> Unit
 ) {
-    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var pendingPickedUri by remember { mutableStateOf<Uri?>(null) }
     var pendingFileName by remember { mutableStateOf("Selected Track.mp3") }
@@ -120,21 +124,7 @@ fun LibraryHomeScreen(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            val name = context.contentResolver.query(
-                uri,
-                arrayOf(OpenableColumns.DISPLAY_NAME),
-                null,
-                null,
-                null
-            )?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    if (idx >= 0) cursor.getString(idx) else null
-                } else null
-            } ?: uri.lastPathSegment ?: "Track.mp3"
-
-            pendingFileName = name
-            pendingPickedUri = uri
+            onValidateMp3(uri)
         }
     }
 
@@ -192,6 +182,20 @@ fun LibraryHomeScreen(
                             mp3PickerLauncher.launch(arrayOf("audio/mpeg", "audio/mp3", "audio/*"))
                         },
                         isProcessing = isProcessing
+                    )
+                }
+
+                // Dedicated MP3 File Picker & Validator
+                item {
+                    Mp3FilePickerCard(
+                        validationState = fileValidationState,
+                        isProcessing = isProcessing,
+                        onFilePicked = onValidateMp3,
+                        onConfirmValidatedFile = { valid ->
+                            pendingFileName = valid.fileName
+                            pendingPickedUri = valid.uri
+                        },
+                        onClearValidation = onClearValidation
                     )
                 }
 

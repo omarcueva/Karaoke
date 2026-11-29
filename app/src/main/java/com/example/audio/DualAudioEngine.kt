@@ -28,8 +28,15 @@ import java.io.RandomAccessFile
 import kotlin.math.max
 import kotlin.math.min
 
+enum class PlaybackStatus {
+    STOPPED,
+    PLAYING,
+    PAUSED
+}
+
 data class DualPlaybackState(
     val isPlaying: Boolean = false,
+    val status: PlaybackStatus = PlaybackStatus.STOPPED,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val originalVolume: Float = 0.85f,
@@ -142,6 +149,7 @@ class DualAudioEngine(context: Context) {
 
         _playbackState.value = _playbackState.value.copy(
             isPlaying = false,
+            status = PlaybackStatus.STOPPED,
             positionMs = 0L,
             durationMs = max(durationMs, computedDuration)
         )
@@ -166,21 +174,38 @@ class DualAudioEngine(context: Context) {
             currentFrameCursor = 0L
         }
 
-        _playbackState.value = _playbackState.value.copy(isPlaying = true)
+        _playbackState.value = _playbackState.value.copy(
+            isPlaying = true,
+            status = PlaybackStatus.PLAYING
+        )
         startDualPlaybackLoop(origPath, karaPath)
     }
 
     fun pause() {
-        _playbackState.value = _playbackState.value.copy(isPlaying = false)
+        val nextStatus = if (_playbackState.value.positionMs > 0L) {
+            PlaybackStatus.PAUSED
+        } else {
+            PlaybackStatus.STOPPED
+        }
+        _playbackState.value = _playbackState.value.copy(
+            isPlaying = false,
+            status = nextStatus
+        )
         playbackJob?.cancel()
         playbackJob = null
         releaseTracks()
     }
 
     fun stop() {
-        pause()
+        playbackJob?.cancel()
+        playbackJob = null
+        releaseTracks()
         currentFrameCursor = 0L
-        _playbackState.value = _playbackState.value.copy(positionMs = 0L, isPlaying = false)
+        _playbackState.value = _playbackState.value.copy(
+            positionMs = 0L,
+            isPlaying = false,
+            status = PlaybackStatus.STOPPED
+        )
     }
 
     fun seekTo(positionMs: Long) {
@@ -335,6 +360,7 @@ class DualAudioEngine(context: Context) {
                         currentFrameCursor = 0L
                         _playbackState.value = _playbackState.value.copy(
                             isPlaying = false,
+                            status = PlaybackStatus.STOPPED,
                             positionMs = 0L
                         )
                         break

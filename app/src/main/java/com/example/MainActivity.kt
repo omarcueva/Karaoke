@@ -39,6 +39,7 @@ class MainActivity : ComponentActivity() {
                 val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()
                 val outputDevices by viewModel.outputDevices.collectAsStateWithLifecycle()
                 val importProgress by viewModel.importProgress.collectAsStateWithLifecycle()
+                val fileValidationState by viewModel.fileValidationState.collectAsStateWithLifecycle()
                 val lyricsSyncState by viewModel.lyricsSyncState.collectAsStateWithLifecycle()
                 val lyricOffsetMs by viewModel.lyricOffsetMs.collectAsStateWithLifecycle()
                 val isRegeneratingKaraoke by viewModel.isRegeneratingKaraoke.collectAsStateWithLifecycle()
@@ -53,11 +54,15 @@ class MainActivity : ComponentActivity() {
                             songs = songs,
                             outputDevices = outputDevices,
                             importProgress = importProgress,
+                            fileValidationState = fileValidationState,
                             statusMessage = statusMessage,
                             onClearStatusMessage = viewModel::clearStatusMessage,
                             onClearImportError = viewModel::clearImportError,
                             onRefreshDevices = viewModel::refreshAudioDevices,
+                            onValidateMp3 = viewModel::validateSelectedMp3,
+                            onClearValidation = viewModel::clearFileValidation,
                             onImportMp3 = { uri, language, suppression, autoSync ->
+                                viewModel.clearFileValidation()
                                 viewModel.importMp3AndCreateKaraoke(
                                     sourceUri = uri,
                                     language = language,
@@ -94,7 +99,9 @@ class MainActivity : ComponentActivity() {
                                 viewModel.pausePlayback()
                                 navController.popBackStack()
                             },
-                            onTogglePlayPause = viewModel::togglePlayPause,
+                            onPlay = viewModel::playPlayback,
+                            onPause = viewModel::pausePlayback,
+                            onStop = viewModel::stopPlayback,
                             onSeekToMs = viewModel::seekTo,
                             onSelectOriginalDevice = viewModel::setOriginalDevice,
                             onSelectKaraokeDevice = viewModel::setKaraokeDevice,
